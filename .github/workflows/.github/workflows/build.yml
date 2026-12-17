@@ -1,0 +1,28 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Flet
+        run: pip install "flet[all]"
+      - name: Build APK
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          echo flet > requirements.txt
+          flet build apk --yes -v
+      - uses: actions/upload-artifact@v6
+        with:
+          name: calendar-apk
+          path: build/apk/*.apk
+          if-no-files-found: error

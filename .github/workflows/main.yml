@@ -1,0 +1,39 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Flet
+        run: pip install "flet[all]"
+      - name: Install NDK
+        run: |
+          SDK=/usr/local/lib/android/sdk
+          SM=$SDK/cmdline-tools/latest/bin/sdkmanager
+          NDK=28.2.13676358
+          yes | $SM --licenses > /dev/null || true
+          for i in 1 2 3; do
+            yes | $SM "ndk;$NDK" && [ -f $SDK/ndk/$NDK/source.properties ] && break
+            rm -rf $SDK/ndk/$NDK $SDK/.temp
+          done
+          test -f $SDK/ndk/$NDK/source.properties
+      - name: Build APK
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          echo flet > requirements.txt
+          flet build apk --yes -v
+      - uses: actions/upload-artifact@v6
+        with:
+          name: calendar-apk
+          path: build/apk/*.apk
+          if-no-files-found: error
